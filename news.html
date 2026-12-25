@@ -729,6 +729,14 @@ body.shk-hard{animation:screenShakeHard .62s cubic-bezier(.2,.8,.3,1)}
 .dmg{color:#c08f2a}
 .dmg.bad{color:#9d2113}
 
+/*__SFX_CSS__*/
+/* ===== 音效开关按钮样式 ===== */
+#sfxBtn{position:fixed;right:18px;bottom:18px;z-index:9998;font:600 13px/1 "Noto Serif SC","Songti SC",serif;letter-spacing:1px;padding:10px 16px;border-radius:999px;color:#ffe9b0;background:linear-gradient(180deg,#8d1220,#58090f);border:1px solid rgba(244,220,149,.72);box-shadow:0 6px 18px rgba(0,0,0,.38),inset 0 0 0 1px rgba(255,255,255,.06);cursor:pointer;transition:transform .18s ease,box-shadow .18s ease,opacity .18s ease,background .18s ease;outline:none;-webkit-tap-highlight-color:transparent}
+#sfxBtn:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.1)}
+#sfxBtn:active{transform:translateY(0) scale(.97)}
+#sfxBtn.off{opacity:.6;color:#e6d6c2;background:linear-gradient(180deg,#4b4b4b,#2b2b2b);border-color:rgba(255,255,255,.24);box-shadow:0 4px 12px rgba(0,0,0,.3)}
+@media (max-width:520px){#sfxBtn{right:12px;bottom:12px;padding:8px 13px;font-size:12px;letter-spacing:.5px}}
+
 </style>
 </head>
 <body>
@@ -5221,6 +5229,267 @@ document.addEventListener("keydown", e=>{
 /* 启动 */
 initBamboo();
 renderHome();
+
+/*__SFX_JS__*/
+/* ================= 全局答题音效 · Web Audio 程序化合成（无外部音频、无网络请求） ================= */
+var SFX = (function(){
+  var KEY = "sz_sfx_on_v1";          /* localStorage 持久化键 */
+  var KIT = "bamboo";          /* bamboo=新闻史(竹/剑)  ink=毛概(金石/鼓) */
+  var on = true;
+  try { on = localStorage.getItem(KEY) !== "0"; } catch(e){}
+  var ctx = null, master = null, nb = null, unlocked = false;
+
+  function create(){
+    if(ctx) return ctx;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return null;
+    try {
+      ctx = new AC();
+      master = ctx.createGain();
+      master.gain.value = 0.5;
+      master.connect(ctx.destination);
+    } catch(e){ ctx = null; return null; }
+    return ctx;
+  }
+  function unlock(){
+    var c = create();
+    if(!c) return;
+    try { if(c.state === "suspended") c.resume(); } catch(e){}
+    unlocked = true;
+  }
+  function ready(){
+    if(!on) return null;
+    var c = create();
+    if(!c) return null;
+    try { if(c.state === "suspended") c.resume(); } catch(e){}
+    return c;
+  }
+  function noise(c){
+    if(!nb){
+      var n = Math.floor(c.sampleRate * 1.0);
+      var b = c.createBuffer(1, n, c.sampleRate);
+      var d = b.getChannelData(0);
+      for(var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * 0.9;
+      nb = b;
+    }
+    var s = c.createBufferSource();
+    s.buffer = nb;
+    return s;
+  }
+  /* 单音：f0->f1 指数滑音，快速起音、指数衰减 */
+  function tone(c, type, f0, f1, t0, dur, vol){
+    try{
+      var o = c.createOscillator(), g = c.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(Math.max(20, f0), t0);
+      if(f1 && Math.abs(f1 - f0) > 0.5) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t0 + dur);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + Math.min(0.018, dur * 0.3));
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(master);
+      o.start(t0); o.stop(t0 + dur + 0.03);
+    }catch(e){}
+  }
+  /* 噪声爆：滤波扫频 + 快速衰减 */
+  function burst(c, type, freq, q, t0, dur, vol, f1){
+    try{
+      var s = noise(c), f = c.createBiquadFilter(), g = c.createGain();
+      f.type = type;
+      f.frequency.setValueAtTime(Math.max(40, freq), t0);
+      if(f1) f.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t0 + dur);
+      if(q) f.Q.value = q;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      s.connect(f); f.connect(g); g.connect(master);
+      s.start(t0); s.stop(t0 + dur + 0.03);
+    }catch(e){}
+  }
+
+  /* ---- 新闻史：剑劈断竹（脆、利落、短促） ---- */
+  function bambooHit(c, p, t){
+    burst(c, "bandpass", 4200 * p, 1.1, t, 0.14, 0.30, 1100 * p);       /* 剑风划过 */
+    burst(c, "highpass", 2600 * p, 0.7, t + 0.018, 0.085, 0.44);        /* 竹皮爆裂 */
+    tone(c, "triangle", 1180 * p, 1150 * p, t + 0.020, 0.055, 0.22);    /* 木质断裂 */
+    tone(c, "triangle", 1690 * p, 1620 * p, t + 0.030, 0.050, 0.17);
+    tone(c, "square",   2360 * p, 2180 * p, t + 0.036, 0.038, 0.09);
+    tone(c, "sine",      620 * p,  300 * p, t + 0.050, 0.130, 0.15);    /* 竹筒空腔余响 */
+  }
+  /* ---- 新闻史：被砍掉血（闷、低频、暗哑） ---- */
+  function bambooMiss(c, t){
+    tone(c, "sine", 94, 42, t, 0.24, 0.46);                             /* 低频冲击 */
+    burst(c, "lowpass", 900, 0.8, t, 0.20, 0.24, 260);                  /* 暗哑撕裂 */
+    tone(c, "sine", 58, 52, t + 0.10, 0.42, 0.22);                      /* 余震 */
+    burst(c, "lowpass", 300, 0.6, t + 0.12, 0.26, 0.10, 120);
+  }
+  /* ---- 毛概：铿锵金石 + 鼓点 ---- */
+  function inkHit(c, p, t){
+    tone(c, "sine", 132 / p, 56, t, 0.13, 0.42);                        /* 鼓点 */
+    burst(c, "highpass", 5200, 0.6, t + 0.004, 0.05, 0.15);             /* 击打气声 */
+    tone(c, "triangle", 1046 * p, 1046 * p, t + 0.010, 0.24, 0.20);     /* 金石主音 */
+    tone(c, "sine",     1568 * p, 1560 * p, t + 0.020, 0.30, 0.13);
+    tone(c, "sine",     2093 * p, 2075 * p, t + 0.030, 0.22, 0.08);
+  }
+  /* ---- 毛概：低沉挫败 ---- */
+  function inkMiss(c, t){
+    tone(c, "sine", 220, 104, t, 0.30, 0.30);
+    burst(c, "lowpass", 520, 0.9, t, 0.22, 0.20, 180);
+    tone(c, "sine", 72, 64, t + 0.05, 0.38, 0.26);
+  }
+
+  function hit(streak){
+    var c = ready(); if(!c) return;
+    var n = Math.max(1, Math.min(9, parseInt(streak, 10) || 1));
+    var p = 1 + (n - 1) * 0.05;                 /* 连击越高音调越亮 */
+    var t = c.currentTime + 0.001;
+    if(KIT === "ink") inkHit(c, p, t); else bambooHit(c, p, t);
+  }
+  function miss(){
+    var c = ready(); if(!c) return;
+    var t = c.currentTime + 0.001;
+    if(KIT === "ink") inkMiss(c, t); else bambooMiss(c, t);
+  }
+  function combo(n){
+    var c = ready(); if(!c) return;
+    var k = Math.max(2, Math.min(9, parseInt(n, 10) || 2));
+    var p = 1 + (k - 1) * 0.06, t = c.currentTime + 0.055;
+    tone(c, "sine",     2600 * p, 2580 * p, t, 0.10, 0.10);
+    tone(c, "triangle", 3400 * p, 3300 * p, t + 0.065, 0.08, 0.07);
+  }
+  function ui(){
+    var c = ready(); if(!c) return;
+    tone(c, "sine", 690, 660, c.currentTime + 0.001, 0.06, 0.10);
+  }
+  /* 本关正确率：用 S.list 限定当前题目范围，再统计 S.records */
+  function rateOf(S){
+    try{
+      var list = (S && S.list) || [], recs = (S && S.records) || [], ids = {}, i, k, ok = 0, tot = 0;
+      for(i = 0; i < list.length; i++){
+        if(!list[i]) continue;
+        ids[(list[i].c || "") + "#" + list[i].id] = 1;
+      }
+      for(i = 0; i < recs.length; i++){
+        if(!recs[i]) continue;
+        k = (recs[i].c || "") + "#" + recs[i].id;
+        if(ids[k]) { tot++; if(recs[i].ok) ok++; }
+      }
+      if(!tot){
+        for(i = 0; i < recs.length; i++) if(recs[i]){ tot++; if(recs[i].ok) ok++; }
+      }
+      return tot ? ok / tot : 1;
+    }catch(e){ return 1; }
+  }
+  /* 关卡结算：按本关正确率上行和弦 / 下行双音 */
+  function settle(S){
+    var c = ready(); if(!c) return;
+    var rate = rateOf(S);
+    var t = c.currentTime + 0.04;
+    if(rate >= 0.6){
+      var up = [523.25, 659.25, 783.99, 1046.5];
+      for(i = 0; i < up.length; i++) tone(c, "triangle", up[i], up[i], t + i * 0.105, 0.5, 0.15);
+      tone(c, "sine", 131, 122, t, 0.42, 0.20);
+    } else {
+      var dn = [392, 329.63, 261.63];
+      for(i = 0; i < dn.length; i++) tone(c, "sine", dn[i], dn[i], t + i * 0.16, 0.44, 0.16);
+      tone(c, "sine", 98, 88, t, 0.36, 0.18);
+    }
+  }
+  function paint(){
+    var b = document.getElementById("sfxBtn");
+    if(!b) return;
+    b.textContent = on ? "音效 开" : "音效 关";
+    b.className = on ? "" : "off";
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+    b.title = on ? "点击关闭答题音效" : "点击开启答题音效";
+  }
+  function toggle(){
+    on = !on;
+    try { localStorage.setItem(KEY, on ? "1" : "0"); } catch(e){}
+    paint();
+    if(on){ unlock(); ui(); }
+    return on;
+  }
+  function mount(){
+    if(document.getElementById("sfxBtn")) { paint(); return; }
+    var b = document.createElement("button");
+    b.id = "sfxBtn"; b.type = "button";
+    b.onclick = function(e){
+      if(e){ e.preventDefault(); e.stopPropagation(); }
+      toggle();
+    };
+    document.body.appendChild(b);
+    paint();
+  }
+  function boot(){
+    mount();
+    var evs = ["pointerdown", "mousedown", "touchstart", "keydown"];
+    for(var i = 0; i < evs.length; i++){
+      try { window.addEventListener(evs[i], unlock, { passive: true }); } catch(e){ window.addEventListener(evs[i], unlock); }
+    }
+  }
+  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+
+  return {
+    hit: hit, miss: miss, combo: combo, ui: ui, settle: settle,
+    toggle: toggle, unlock: unlock,
+    isOn: function(){ return on; },
+    kit: KIT
+  };
+})();
+
+
+/* ===== 全局答题音效 · 挂钩（新闻史·笔阵版） ===== */
+(function(){
+  if(typeof SFX === "undefined" || !SFX) return;
+  var lastHit = 0, lastMiss = 0, lastUi = 0;
+  function okHit(){ var n = Date.now(); if(n - lastHit < 60) return false; lastHit = n; return true; }
+  function okMiss(){ var n = Date.now(); if(n - lastMiss < 60) return false; lastMiss = n; return true; }
+  function okUi(){ var n = Date.now(); if(n - lastUi < 60) return false; lastUi = n; return true; }
+  function ui(){ if(okUi()){ try { SFX.ui(); } catch(e){} } }
+
+  var _fxHit = fxHit, _fxMiss = fxMiss;
+  /* 答对：剑劈断竹；连击越高音调越亮，连击≥3 追加连击点缀音 */
+  fxHit = function(gain, comboN){
+    if(okHit()){
+      var cn = comboN || (typeof S !== "undefined" ? S.streak : 1) || 1;
+      try { SFX.hit(cn); } catch(e){}
+      if(cn >= 3){ setTimeout(function(){ try { SFX.combo(cn); } catch(e){} }, 55); }
+    }
+    return _fxHit.apply(this, arguments);
+  };
+  /* 答错：被砍中掉血闷响 */
+  fxMiss = function(){
+    if(okMiss()){ try { SFX.miss(); } catch(e){} }
+    return _fxMiss.apply(this, arguments);
+  };
+
+  /* 关卡结算音 */
+  var _finishStage = finishStage;
+  finishStage = function(){
+    try { SFX.settle(typeof S !== "undefined" ? S : null); } catch(e){}
+    return _finishStage.apply(this, arguments);
+  };
+
+  /* 错题录入口 */
+  if(typeof renderWrongBook === "function"){
+    var _renderWrongBook = renderWrongBook;
+    renderWrongBook = function(){ ui(); return _renderWrongBook.apply(this, arguments); };
+  }
+  /* 单题回看 / 复盘 */
+  if(typeof replayRecord === "function"){
+    var _replayRecord = replayRecord;
+    replayRecord = function(){ ui(); return _replayRecord.apply(this, arguments); };
+  }
+
+  /* 兜底：错题录相关按钮与条目被点击时也给一声提示音（捕获阶段，避免与已有 onclick 冲突） */
+  document.addEventListener("click", function(ev){
+    var t = ev.target;
+    if(!t || !t.closest) return;
+    if(t.closest("#btnWrongBook, #btnFightWrong, #btnHome, #wrongList, #screen-wrong .btn")) ui();
+  }, true);
+})();
+
 </script>
 </body>
 </html>
