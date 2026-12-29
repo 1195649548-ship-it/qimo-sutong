@@ -1032,6 +1032,101 @@ body::after{
 .comp-tip{color:#cfc7b2!important; background:linear-gradient(100deg, rgba(233,226,207,.06), rgba(233,226,207,.028))!important; border-color:rgba(201,162,39,.32)!important}
 .hint-line{color:#a89f8b!important}
 .hint-line b{color:var(--red-l)!important}
+
+/* ===== 可读性修复层 v2 · 深墨底高对比（WCAG AA+，正文 ≥ 4.5:1，关键得分词 ≥ 7:1） ===== */
+:root{
+  --txt-hi:#f2ecdc; --txt-mid:#ded5be; --txt-lo:#c4bba4;
+  --key-hi:#ffe08a; --key-mid:#f7d97a; --ok-hi:#8ff3bd; --on-gold:#14100a;
+}
+/* A 剩余浅底容器 → 深墨底 */
+.assembly{
+  background:
+    repeating-linear-gradient(180deg,transparent 0 33px,rgba(201,162,39,.10) 33px 34px),
+    linear-gradient(160deg,rgba(233,226,207,.07),rgba(233,226,207,.03))!important;
+  border:1px solid rgba(201,162,39,.30)!important;
+}
+.assembly.drag{background:linear-gradient(160deg,rgba(201,162,39,.18),rgba(201,162,39,.08))!important;box-shadow:inset 0 0 0 2px rgba(201,162,39,.40)!important}
+.fillline{background:linear-gradient(160deg,rgba(233,226,207,.075),rgba(233,226,207,.035))!important;border:1px solid rgba(201,162,39,.26)!important}
+.assembly .ph,.pool .ph{color:var(--txt-lo)!important}
+.assembly .ph b,.pool .ph b{color:var(--key-hi)!important}
+.fillline .fl-lab{color:var(--key-hi)!important}
+.fillline .fl-src{color:var(--txt-lo)!important}
+.fillSlot{background:rgba(233,226,207,.085)!important;color:var(--txt-hi)!important;border-color:rgba(201,162,39,.45)!important}
+.fillSlot.empty,.fillSlot.on{color:var(--key-hi)!important;border-color:var(--key-mid)!important}
+/* B 答题区与反馈正文 */
+.opt{color:var(--txt-hi)!important}
+.fb .row{color:var(--txt-hi)!important}
+.fb .row b{color:var(--key-hi)!important}
+.fb.ok .lab{color:var(--ok-hi)!important}
+.fb .ans{color:var(--txt-hi)!important}
+.pts-list li{color:var(--txt-mid)!important}
+.pts-list li.hit{color:var(--ok-hi)!important}
+.pts-list li.hit::before,.pts-list li.hit:before{color:var(--ok-hi)!important}
+.pts-list li.miss::before,.pts-list li.miss:before{color:var(--txt-lo)!important}
+/* C 错题本 */
+.wcard .line{color:var(--txt-hi)!important}
+.wcard .line .lab{color:var(--key-hi)!important}
+.wcard .line.ok{color:var(--ok-hi)!important}
+.wcard .line.ok .lab{color:var(--ok-hi)!important}
+#screen-wrong h2{color:var(--key-hi)!important}
+.miss-item{color:var(--txt-hi)!important}
+.miss-item .t{color:var(--txt-hi)!important}
+.miss-item .a{color:var(--ok-hi)!important}
+/* D 列表与统计 */
+.drill .nm .t{color:var(--txt-hi)!important}
+.stage .st,.stage .st.done{color:var(--key-mid)!important}
+.drill .st{color:var(--txt-lo)!important}
+.drill .st.done{color:var(--ok-hi)!important}
+.stage .nm .d,.stage .d,.drill .nm .d,.drill .s{color:var(--txt-lo)!important}
+.src-line{color:var(--txt-lo)!important}
+.src-line::before{color:var(--key-mid)!important}
+.hint-line{color:var(--txt-lo)!important}
+.hint-line b{color:var(--key-hi)!important}
+.comp-lab{color:var(--key-hi)!important}
+.comp-lab .cnt{color:var(--txt-lo)!important}
+.comp-lab .cnt em{color:var(--key-hi)!important}
+.comp-tip{color:var(--txt-mid)!important}
+.comp-tip b{color:var(--key-hi)!important}
+.empty,.legend,.sm .k{color:var(--txt-lo)!important}
+.tag{color:var(--key-hi)!important}
+/* E 编号与徽标：亮金底 + 深墨字 */
+.stage .no{background:linear-gradient(150deg,#f7dfa0,#d6ae43)!important;color:var(--on-gold)!important}
+.blk .no{background:#f7dfa0!important;color:var(--on-gold)!important}
+.tag.type{background:linear-gradient(150deg,#7c5a12,#4a3608)!important;color:#ffe9a8!important;border-color:rgba(201,162,39,.55)!important}
+.tag.pt{background:rgba(242,223,164,.12)!important;color:#ffe9a8!important;border-color:rgba(201,162,39,.45)!important}
+/* F 交互态：hover 不得回落到浅底 */
+.opt:hover:not(:disabled){background:rgba(201,162,39,.14)!important;border-color:var(--key-mid)!important;box-shadow:none!important}
+.opt:hover:not(:disabled)::after{background:var(--key-mid)!important}
+.opt.right{border-color:#4fae86!important}
+.opt.wrong{border-color:#c4694d!important}
+/* G 输入框禁用态 */
+.fill-in:disabled{background:rgba(0,0,0,.34)!important;color:var(--txt-mid)!important}
+/* H 印章：加深底色保证白字可读 */
+.seal{background:radial-gradient(circle at 30% 24%,#a4442a,#7f2a16 62%,#5c1c0c)!important;color:#fff8ec!important}
+.seal em,.seal span{color:#fff8ec!important}
+
+/* ===== 可读性修复层 v3 · 结果页亮底转深墨 + 关键词提亮 ===== */
+.result-top{background:radial-gradient(70% 130% at 50% -25%, rgba(201,162,39,.22), transparent 62%),linear-gradient(150deg,#2b1f14 0%,#182029 62%,#101720 100%)!important;color:var(--txt-hi)!important;border-bottom:1px solid var(--line-gold)!important}
+.result-top::after{background:linear-gradient(100deg,transparent,rgba(255,240,190,.16),transparent)!important}
+.result-top .kick{color:var(--key-mid)!important;text-shadow:none!important}
+.result-top h2{color:var(--txt-hi)!important;text-shadow:0 2px 0 rgba(0,0,0,.6),0 0 24px rgba(201,162,39,.30)!important}
+.result-top .stars{color:var(--key-hi)!important;text-shadow:0 0 18px rgba(255,214,140,.45)!important}
+.result-top .stars .off{color:rgba(233,226,207,.42)!important}
+.score-big .n{color:var(--key-hi)!important;text-shadow:0 2px 0 rgba(0,0,0,.5),0 0 22px rgba(255,214,140,.30)!important}
+.score-big .u{color:var(--txt-mid)!important}
+.legend b{color:var(--key-mid)!important}
+.opt.right .k{background:#14603f!important;color:#e8fff5!important}
+.opt.wrong .k{background:#7d2418!important;color:#ffeee8!important}
+#screen-quiz .hud .r b{color:var(--key-hi)!important}
+#screen-quiz .hud .r span{color:var(--txt-mid)!important}
+.masthead .seal{background:radial-gradient(circle at 30% 24%,#8f2b18,#6d1a0e 62%,#4a1008)!important;border-color:rgba(255,236,214,.55)!important;box-shadow:0 8px 20px rgba(0,0,0,.5)!important;color:#fff8ec!important}
+.masthead .seal em{opacity:1!important;color:#ffe6d2!important}
+
+/* ===== 可读性修复层 v4 · 结果页小结与统计标签提亮 ===== */
+.miss-box .h{color:var(--key-mid)!important}
+.tj .c .k{color:var(--txt-lo)!important}
+.tj .c .v{color:var(--key-hi)!important}
+.miss-item .q{color:var(--txt-hi)!important}
 </style>
 </head>
 <body>
